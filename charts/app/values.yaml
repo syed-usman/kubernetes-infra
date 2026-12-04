@@ -1,0 +1,140 @@
+# Reusable app chart. Only image.repository is required; everything else has
+# a production-leaning default. See apps/podinfo/values.yaml for an example.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  # -- Container image (required).
+  repository: ""
+  # -- Defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# -- Ignored when autoscaling.enabled is true.
+replicaCount: 2
+
+command: []
+args: []
+env: []
+envFrom: []
+
+# -- Port the container listens on for HTTP traffic.
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+probes:
+  liveness:
+    httpGet: { path: /healthz, port: http }
+    periodSeconds: 10
+  readiness:
+    httpGet: { path: /readyz, port: http }
+    periodSeconds: 5
+  # -- Optional startupProbe for slow-starting apps.
+  startup: {}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  # -- Set to add a memory target as well.
+  targetMemoryUtilizationPercentage: null
+  # -- HPA scaling behavior (https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#configurable-scaling-behavior).
+  behavior: {}
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+# -- Spread replicas across nodes (soft constraint).
+topologySpread:
+  enabled: true
+  maxSkew: 1
+  topologyKey: kubernetes.io/hostname
+
+# Expose the app through a Gateway API HTTPRoute.
+route:
+  enabled: false
+  parentRefs:
+    - name: platform
+      namespace: gateway
+      sectionName: web
+  hostnames: []
+  path: /
+
+# Prometheus scraping via the Prometheus Operator.
+metrics:
+  enabled: false
+  # -- Container port serving metrics. Empty = the HTTP port.
+  port: null
+  path: /metrics
+  interval: 30s
+
+# Metric names used by the dashboard and alerts. Defaults follow the
+# Prometheus client-library convention for HTTP histograms.
+telemetry:
+  requestDurationMetric: http_request_duration_seconds
+  statusLabel: status
+
+# PrometheusRule with request-level alerts (requires metrics.enabled).
+alerts:
+  enabled: false
+  # -- Fire when the 5xx ratio is above this for `for`.
+  errorRateThreshold: 0.05
+  # -- Fire when p95 latency (seconds) is above this for `for`.
+  latencyP95Threshold: 0.5
+  for: 5m
+  severity: warning
+  additionalLabels: {}
+
+# Grafana dashboard (ConfigMap picked up by the Grafana sidecar).
+dashboard:
+  enabled: false
+  folder: Apps
+
+networkPolicy:
+  enabled: false
+  # -- Namespaces allowed to reach the HTTP port (gateway) and metrics (monitoring).
+  ingressNamespaces: [gateway]
+  monitoringNamespaces: [monitoring]
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  automount: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# -- A writable /tmp is mounted by default because the root filesystem is read-only.
+tmpVolume: true
+volumes: []
+volumeMounts: []
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+terminationGracePeriodSeconds: 30

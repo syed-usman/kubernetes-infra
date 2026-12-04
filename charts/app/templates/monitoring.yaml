@@ -1,0 +1,75 @@
+{{- if .Values.metrics.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "app.fullname" . }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "app.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: {{ ternary "metrics" "http" (eq (include "app.separateMetricsPort" .) "true") }}
+      path: {{ .Values.metrics.path }}
+      interval: {{ .Values.metrics.interval }}
+{{- end }}
+---
+{{- if .Values.alerts.enabled }}
+{{- if not .Values.metrics.enabled }}
+{{- fail "alerts.enabled requires metrics.enabled" }}
+{{- end }}
+{{- $sel := include "app.promSelector" . }}
+{{- $m := .Values.telemetry.requestDurationMetric }}
+{{- $status := .Values.telemetry.statusLabel }}
+{{- $name := include "app.fullname" . }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ $name }}.rules
+      rules:
+        - alert: AppTargetDown
+          expr: max(up{ {{- $sel -}} }) == 0 or absent(up{ {{- $sel -}} })
+          for: {{ .Values.alerts.for }}
+          labels:
+            severity: critical
+            {{- with .Values.alerts.additionalLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          annotations:
+            summary: "{{ $name }} has no scrapeable replicas"
+            description: "Prometheus cannot scrape any {{ $name }} pod in {{ .Release.Namespace }}."
+        - alert: AppHighErrorRate
+          expr: |
+            sum(rate({{ $m }}_count{ {{- $sel -}}, {{ $status }}=~"5.."}[5m]))
+              /
+            sum(rate({{ $m }}_count{ {{- $sel -}} }[5m])) > {{ .Values.alerts.errorRateThreshold }}
+          for: {{ .Values.alerts.for }}
+          labels:
+            severity: {{ .Values.alerts.severity }}
+            {{- with .Values.alerts.additionalLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          annotations:
+            summary: "{{ $name }} 5xx ratio is above {{ mulf .Values.alerts.errorRateThreshold 100 }}%"
+            description: "{{ "{{" }} $value | humanizePercentage {{ "}}" }} of requests to {{ $name }} are failing."
+        - alert: AppHighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate({{ $m }}_bucket{ {{- $sel -}} }[5m]))
+            ) > {{ .Values.alerts.latencyP95Threshold }}
+          for: {{ .Values.alerts.for }}
+          labels:
+            severity: {{ .Values.alerts.severity }}
+            {{- with .Values.alerts.additionalLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          annotations:
+            summary: "{{ $name }} p95 latency is above {{ .Values.alerts.latencyP95Threshold }}s"
+            description: "p95 latency of {{ $name }} is {{ "{{" }} $value | humanizeDuration {{ "}}" }}."
+{{- end }}

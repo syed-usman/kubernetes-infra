@@ -1,0 +1,30 @@
+# Defaults: a local kind cluster created from cluster/kind.yaml.
+
+# *.localtest.me resolves to 127.0.0.1 via public DNS, so no /etc/hosts edits.
+domain: localtest.me
+
+gatewayApiVersion: v1.7.0
+
+gateway:
+  # kind forwards host ports 80/443 to these NodePorts (see cluster/kind.yaml).
+  serviceType: NodePort
+  nodePorts:
+    web: 30080
+    websecure: 30443
+
+grafana:
+  # Local only. Set GRAFANA_ADMIN_PASSWORD for anything shared.
+  adminPassword: {{ env "GRAFANA_ADMIN_PASSWORD" | default "admin" | quote }}
+
+storage:
+  # Empty = cluster default StorageClass.
+  className: ""
+  prometheus: 10Gi
+  loki: 10Gi
+
+retention:
+  metrics: 3d
+  logs: 72h
+
+# kind uses self-signed kubelet serving certificates.
+kubeletInsecureTLS: true

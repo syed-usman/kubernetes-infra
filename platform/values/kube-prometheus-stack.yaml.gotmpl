@@ -1,0 +1,81 @@
+# Prometheus Operator, Prometheus, Alertmanager, Grafana, node-exporter,
+# kube-state-metrics and the default Kubernetes dashboards/alerts.
+
+{{- $parent := dict "name" "platform" "namespace" "gateway" "sectionName" "web" }}
+
+# Pick up ServiceMonitors / PodMonitors / PrometheusRules from every namespace,
+# not only ones labelled with this release.
+prometheus:
+  route:
+    main:
+      enabled: true
+      hostnames: [prometheus.{{ .Values.domain }}]
+      parentRefs: [{{ $parent | toJson }}]
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    retention: {{ .Values.retention.metrics }}
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          {{- with .Values.storage.className }}
+          storageClassName: {{ . }}
+          {{- end }}
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: {{ .Values.storage.prometheus }}
+
+alertmanager:
+  route:
+    main:
+      enabled: true
+      hostnames: [alertmanager.{{ .Values.domain }}]
+      parentRefs: [{{ $parent | toJson }}]
+
+grafana:
+  adminPassword: {{ .Values.grafana.adminPassword | quote }}
+  route:
+    main:
+      enabled: true
+      hostnames: [grafana.{{ .Values.domain }}]
+      parentRefs: [{{ $parent | toJson }}]
+  grafana.ini:
+    server:
+      root_url: http://grafana.{{ .Values.domain }}
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki.monitoring.svc:3100
+      access: proxy
+      jsonData:
+        maxLines: 1000
+  sidecar:
+    dashboards:
+      # Any ConfigMap labelled grafana_dashboard=1, in any namespace, is loaded.
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+
+# Control-plane scraping. cluster/kind.yaml binds these to 0.0.0.0;
+# managed clusters (EKS/GKE/AKS) hide them, so they are disabled in cloud.
+{{- $selfManaged := eq .Environment.Name "default" }}
+kubeControllerManager:
+  enabled: {{ $selfManaged }}
+kubeScheduler:
+  enabled: {{ $selfManaged }}
+kubeProxy:
+  enabled: {{ $selfManaged }}
+kubeEtcd:
+  enabled: {{ $selfManaged }}
+  service:
+    port: 2381
+    targetPort: 2381

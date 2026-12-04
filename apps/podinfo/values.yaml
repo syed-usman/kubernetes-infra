@@ -1,0 +1,56 @@
+# Example app deployed with the reusable chart (charts/app).
+# podinfo (https://github.com/stefanprodan/podinfo) is a small Go service that
+# exposes Prometheus metrics, JSON logs and endpoints for simulating errors
+# (/status/500) and latency (/delay/1), which makes it a good stand-in for a real service.
+
+image:
+  repository: ghcr.io/stefanprodan/podinfo
+  tag: "6.17.0"
+
+args:
+  - ./podinfo
+  - --port=9898
+  - --level=info
+  - --data-path=/tmp/data
+
+containerPort: 9898
+
+# The image declares a named user (app); runAsNonRoot needs the numeric UID.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 100
+  runAsGroup: 101
+  seccompProfile:
+    type: RuntimeDefault
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 60
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60
+
+route:
+  enabled: true
+  # hostnames are set per environment in helmfile.yaml.gotmpl
+
+metrics:
+  enabled: true
+
+alerts:
+  enabled: true
+
+dashboard:
+  enabled: true
+
+networkPolicy:
+  enabled: true

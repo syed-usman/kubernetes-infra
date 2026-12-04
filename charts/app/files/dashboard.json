@@ -1,0 +1,99 @@
+{
+  "title": "__TITLE__",
+  "uid": "__UID__",
+  "tags": ["app", "generated"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "type": "row", "title": "Traffic (RED)", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "type": "stat", "title": "Requests / s",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 1 } },
+      "targets": [{ "refId": "A", "expr": "sum(rate(__METRIC___count{__SEL__}[2m]))" }]
+    },
+    {
+      "type": "stat", "title": "Error ratio (5xx)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 2,
+        "thresholds": { "mode": "absolute", "steps": [
+          { "color": "green", "value": null }, { "color": "orange", "value": 0.01 }, { "color": "red", "value": 0.05 } ] } } },
+      "targets": [{ "refId": "A", "expr": "(sum(rate(__METRIC___count{__SEL__, __STATUS__=~\"5..\"}[2m])) or vector(0)) / sum(rate(__METRIC___count{__SEL__}[2m]))" }]
+    },
+    {
+      "type": "stat", "title": "p95 latency",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 3 } },
+      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(__METRIC___bucket{__SEL__}[2m])))" }]
+    },
+    {
+      "type": "stat", "title": "Ready replicas",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "targets": [{ "refId": "A", "expr": "sum(kube_deployment_status_replicas_ready{namespace=\"__NAMESPACE__\", deployment=\"__APP__\"})" }]
+    },
+    {
+      "type": "timeseries", "title": "Requests / s by status",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "fieldConfig": { "defaults": { "unit": "reqps" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{__STATUS__}}", "expr": "sum by (__STATUS__) (rate(__METRIC___count{__SEL__}[2m]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Latency percentiles",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        { "refId": "A", "legendFormat": "p50", "expr": "histogram_quantile(0.50, sum by (le) (rate(__METRIC___bucket{__SEL__}[2m])))" },
+        { "refId": "B", "legendFormat": "p95", "expr": "histogram_quantile(0.95, sum by (le) (rate(__METRIC___bucket{__SEL__}[2m])))" },
+        { "refId": "C", "legendFormat": "p99", "expr": "histogram_quantile(0.99, sum by (le) (rate(__METRIC___bucket{__SEL__}[2m])))" }
+      ]
+    },
+    {
+      "type": "row", "title": "Saturation", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 13 }
+    },
+    {
+      "type": "timeseries", "title": "Replicas (current vs HPA desired)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 14 },
+      "targets": [
+        { "refId": "A", "legendFormat": "available", "expr": "sum(kube_deployment_status_replicas_available{namespace=\"__NAMESPACE__\", deployment=\"__APP__\"})" },
+        { "refId": "B", "legendFormat": "hpa desired", "expr": "sum(kube_horizontalpodautoscaler_status_desired_replicas{namespace=\"__NAMESPACE__\", horizontalpodautoscaler=\"__APP__\"})" }
+      ]
+    },
+    {
+      "type": "timeseries", "title": "CPU (cores) per pod",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 14 },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"__NAMESPACE__\", pod=~\"__APP__-.*\", container!=\"\"}[2m]))" }]
+    },
+    {
+      "type": "timeseries", "title": "Memory (working set) per pod",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 14 },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"__NAMESPACE__\", pod=~\"__APP__-.*\", container!=\"\"})" }]
+    },
+    {
+      "type": "row", "title": "Logs", "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 }
+    },
+    {
+      "type": "logs", "title": "Pod logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 23 },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{ "refId": "A", "expr": "{namespace=\"__NAMESPACE__\", app=\"__APP__\"}" }]
+    }
+  ]
+}

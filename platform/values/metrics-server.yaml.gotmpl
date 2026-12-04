@@ -1,0 +1,10 @@
+# Resource metrics API (kubectl top, HorizontalPodAutoscaler).
+{{- if .Values.kubeletInsecureTLS }}
+args:
+  - --kubelet-insecure-tls
+{{- end }}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi

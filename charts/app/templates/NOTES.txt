@@ -1,0 +1,16 @@
+{{ include "app.fullname" . }} deployed to namespace {{ .Release.Namespace }}.
+{{- if .Values.route.enabled }}
+
+URL:
+{{- range .Values.route.hostnames }}
+  http://{{ . }}{{ $.Values.route.path }}
+{{- end }}
+{{- else }}
+
+Reach it inside the cluster at http://{{ include "app.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+or locally:  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "app.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}
+{{- if .Values.dashboard.enabled }}
+
+Grafana dashboard: folder "{{ .Values.dashboard.folder }}" -> "{{ .Release.Namespace }} / {{ include "app.fullname" . }}"
+{{- end }}

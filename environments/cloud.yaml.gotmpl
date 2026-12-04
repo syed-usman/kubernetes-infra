@@ -1,0 +1,25 @@
+# Example overlay for a managed cluster (EKS / GKE / AKS).
+# Not exercised by CI: set the domain, storage class and secret handling
+# for your environment before using it.
+
+domain: example.com
+
+gateway:
+  serviceType: LoadBalancer
+
+grafana:
+  # Must be provided at deploy time; never commit it.
+  # In production prefer External Secrets Operator or SOPS (see docs/production.md).
+  adminPassword: {{ requiredEnv "GRAFANA_ADMIN_PASSWORD" | quote }}
+
+storage:
+  className: ""
+  prometheus: 50Gi
+  loki: 50Gi
+
+retention:
+  metrics: 15d
+  logs: 336h
+
+# Managed control planes serve proper kubelet certificates.
+kubeletInsecureTLS: false

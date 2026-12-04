@@ -1,0 +1,48 @@
+# Traefik as the Gateway API implementation.
+# Apps attach with an HTTPRoute whose parentRef is gateway/platform.
+
+providers:
+  kubernetesGateway:
+    enabled: true
+  # Gateway API only: no Ingress or Traefik CRD routing.
+  kubernetesIngress:
+    enabled: false
+
+gatewayClass:
+  name: traefik
+
+gateway:
+  name: platform
+  listeners:
+    web:
+      port: 8000
+      protocol: HTTP
+      # Allow routes from any namespace to attach.
+      namespacePolicy:
+        from: All
+
+service:
+  spec:
+    type: {{ .Values.gateway.serviceType }}
+
+ports:
+  web:
+    {{- if eq .Values.gateway.serviceType "NodePort" }}
+    nodePort: {{ .Values.gateway.nodePorts.web }}
+    {{- end }}
+  websecure:
+    {{- if eq .Values.gateway.serviceType "NodePort" }}
+    nodePort: {{ .Values.gateway.nodePorts.websecure }}
+    {{- end }}
+
+metrics:
+  prometheus:
+    serviceMonitor:
+      enabled: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

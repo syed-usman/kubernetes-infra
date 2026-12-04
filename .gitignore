@@ -1,15 +1,21 @@
-# OSX stuff
-._*
+# OS / editor
 .DS_Store
+._*
+.vscode/
+.idea/
 
-# Developers can store local stuff in dirs named __something
-__*
+# Local scratch space
+__*/
 
-# Vscode files
-.vscode
-
-# any log files
+# Logs and build output
 *.log
-
-# helm builds
 *.tgz
+charts/*/charts/
+
+# Secrets - never commit
+*.env
+.env*
+*.decrypted.*
+
+# Claude Code worktrees
+.claude/

@@ -1,0 +1,119 @@
+# Platform + apps, declared in one place.
+#
+#   helmfile apply                     # local kind cluster (default environment)
+#   helmfile -e cloud apply            # example overlay for a managed cluster
+#
+# Environment-specific settings (domain, gateway exposure, storage, retention)
+# live in environments/<name>.yaml and are available to every values file as
+# .Values.<key>.
+
+environments:
+  default:
+    values:
+      - environments/default.yaml.gotmpl
+  cloud:
+    values:
+      - environments/default.yaml.gotmpl
+      - environments/cloud.yaml.gotmpl
+---
+repositories:
+  - name: traefik
+    url: https://traefik.github.io/charts
+  - name: metrics-server
+    url: https://kubernetes-sigs.github.io/metrics-server/
+  - name: prometheus-community
+    url: https://prometheus-community.github.io/helm-charts
+  - name: grafana
+    url: https://grafana.github.io/helm-charts
+  - name: grafana-community
+    url: https://grafana-community.github.io/helm-charts
+
+# Used when rendering without a cluster (helmfile template / CI): charts that
+# check .Capabilities for these CRD APIs would otherwise skip resources.
+kubeVersion: v1.37.0
+apiVersions:
+  - monitoring.coreos.com/v1
+  - gateway.networking.k8s.io/v1
+
+helmDefaults:
+  wait: true
+  waitForJobs: true
+  atomic: true
+  # Generous on purpose: on a fresh kind cluster every node pulls every image,
+  # and a slow connection can take >10 min for the larger ones.
+  timeout: 1200
+  createNamespace: true
+
+releases:
+  - name: metrics-server
+    namespace: kube-system
+    chart: metrics-server/metrics-server
+    version: 3.14.0
+    labels: { tier: platform }
+    values:
+      - platform/values/metrics-server.yaml.gotmpl
+
+  # -------------------------------------------------------------- observability
+  # Installed first: it provides the Prometheus Operator CRDs (ServiceMonitor,
+  # PrometheusRule) that every other release uses.
+  - name: kube-prometheus-stack
+    namespace: monitoring
+    chart: prometheus-community/kube-prometheus-stack
+    version: 94.5.0
+    labels: { tier: platform }
+    hooks:
+      # Gateway API CRDs are cluster-scoped and versioned independently of any
+      # controller, so they come straight from the upstream release. This is
+      # the first release that creates HTTPRoutes, so it installs them.
+      - events: ["presync"]
+        showlogs: true
+        command: kubectl
+        args:
+          - apply
+          - --server-side
+          - --force-conflicts
+          - -f
+          - https://github.com/kubernetes-sigs/gateway-api/releases/download/{{ .Values.gatewayApiVersion }}/standard-install.yaml
+    values:
+      - platform/values/kube-prometheus-stack.yaml.gotmpl
+
+  # ---------------------------------------------------------------- networking
+  - name: traefik
+    namespace: gateway
+    chart: traefik/traefik
+    version: 43.0.0
+    labels: { tier: platform }
+    needs: [monitoring/kube-prometheus-stack]
+    values:
+      - platform/values/traefik.yaml.gotmpl
+
+  - name: loki
+    namespace: monitoring
+    chart: grafana-community/loki
+    version: 21.6.5
+    labels: { tier: platform }
+    needs: [monitoring/kube-prometheus-stack]
+    values:
+      - platform/values/loki.yaml.gotmpl
+
+  - name: alloy
+    namespace: monitoring
+    chart: grafana/alloy
+    version: 1.16.0
+    labels: { tier: platform }
+    needs: [monitoring/loki]
+    values:
+      - platform/values/alloy.yaml.gotmpl
+
+  # ----------------------------------------------------------------------- apps
+  # Every app uses the same reusable chart in ./charts/app. Add a new one by
+  # copying this block and pointing it at apps/<name>/values.yaml.
+  - name: podinfo
+    namespace: demo
+    chart: ./charts/app
+    labels: { tier: apps }
+    needs: [monitoring/kube-prometheus-stack, gateway/traefik]
+    values:
+      - apps/podinfo/values.yaml
+      - route:
+          hostnames: [podinfo.{{ .Values.domain }}]

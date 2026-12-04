@@ -1,0 +1,94 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v4.1.4
+  HELMFILE_VERSION: v1.8.6
+  KUBECONFORM_VERSION: v0.8.0
+  HELM_UNITTEST_VERSION: v1.3.0
+
+jobs:
+  lint:
+    name: Lint, unit-test and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install tools
+        run: |
+          pip install --quiet yamllint
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version "$HELM_UNITTEST_VERSION" --verify=false
+          curl -fsSL "https://github.com/helmfile/helmfile/releases/download/${HELMFILE_VERSION}/helmfile_${HELMFILE_VERSION#v}_linux_amd64.tar.gz" | sudo tar -xz -C /usr/local/bin helmfile
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kubeconform
+
+      - name: Lint and unit-test
+        run: make lint
+
+      - name: Validate rendered manifests (Kubernetes + CRD schemas)
+        run: make validate
+
+  e2e:
+    name: End-to-end on kind
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install helmfile
+        run: curl -fsSL "https://github.com/helmfile/helmfile/releases/download/${HELMFILE_VERSION}/helmfile_${HELMFILE_VERSION#v}_linux_amd64.tar.gz" | sudo tar -xz -C /usr/local/bin helmfile
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: platform
+          config: cluster/kind.yaml
+          wait: 120s
+
+      - name: Deploy platform
+        run: make platform
+
+      - name: Deploy apps
+        run: make apps
+
+      - name: Smoke test
+        run: make smoke
+
+      - name: Load test drives the HPA
+        run: |
+          make load
+          for i in $(seq 1 30); do
+            replicas=$(kubectl -n demo get hpa podinfo -o jsonpath='{.status.currentReplicas}')
+            echo "replicas=${replicas}"
+            if [ "${replicas}" -gt 2 ]; then exit 0; fi
+            sleep 10
+          done
+          echo "HPA did not scale out" >&2
+          exit 1
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl get events -A --sort-by=.lastTimestamp | tail -50
+          kubectl get gateway,httproute -A -o yaml | tail -100

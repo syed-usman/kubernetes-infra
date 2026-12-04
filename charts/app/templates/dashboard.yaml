@@ -1,0 +1,24 @@
+{{- if .Values.dashboard.enabled }}
+{{- $name := include "app.fullname" . }}
+{{- $sel := printf "namespace=\\\"%s\\\", service=\\\"%s\\\"" .Release.Namespace $name }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-dashboard
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: {{ .Values.dashboard.folder | quote }}
+data:
+  {{ $name }}.json: |-
+    {{- .Files.Get "files/dashboard.json"
+        | replace "__TITLE__" (printf "%s / %s" .Release.Namespace $name)
+        | replace "__UID__" (printf "%s-%s" .Release.Namespace $name | sha256sum | trunc 12)
+        | replace "__SEL__" $sel
+        | replace "__METRIC__" .Values.telemetry.requestDurationMetric
+        | replace "__STATUS__" .Values.telemetry.statusLabel
+        | replace "__NAMESPACE__" .Release.Namespace
+        | replace "__APP__" $name
+        | nindent 4 }}
+{{- end }}
