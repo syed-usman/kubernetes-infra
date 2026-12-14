@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kubernetes-infra: a production-style Kubernetes platform on your laptop</title>
+  <meta name="description" content="One make up gives you a kind cluster with Gateway API, Prometheus, Grafana, Loki and Alloy, plus a reusable, tested Helm chart for shipping services onto it.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://syed-usman.github.io/kubernetes-infra/">
+  <meta property="og:title" content="kubernetes-infra">
+  <meta property="og:description" content="A production-style Kubernetes platform on your laptop in one command, plus a tested Helm chart for your services.">
+  <meta property="og:image" content="https://syed-usman.github.io/kubernetes-infra/images/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☸️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0e14; --panel: #121722; --line: #ffffff14; --text: #e6e9ef; --muted: #8b95a7;
+      --blue: #326ce5; --cyan: #5fd0ea; --green: #9ece6a; --amber: #e0af68; --violet: #bb9af7;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background: radial-gradient(800px 500px at 20% -10%, #326ce533, transparent 70%),
+                  radial-gradient(700px 500px at 110% 30%, #22d3ee1a, transparent 70%),
+                  linear-gradient(#ffffff06 1px, transparent 1px) 0 0 / 40px 40px,
+                  linear-gradient(90deg, #ffffff06 1px, transparent 1px) 0 0 / 40px 40px; }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: var(--mono); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: #0b0e14cc; border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+    nav .brand { font-weight: 800; color: var(--text); font-size: 17px; margin-right: auto; }
+    nav .brand span { color: var(--blue); }
+    nav a.link { color: var(--muted); font-size: 14px; font-weight: 500; }
+    nav a.link:hover { color: var(--text); text-decoration: none; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--text); background: #ffffff0a; }
+    .btn:hover { text-decoration: none; background: #ffffff14; }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.primary:hover { background: #4a7ef0; }
+    .btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    header.hero { padding: 96px 0 56px; text-align: center; }
+    .pill { display: inline-block; font: 500 13px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; background: #ffffff06; }
+    h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.05; letter-spacing: -2px; margin: 22px auto 18px; max-width: 900px; font-weight: 800; }
+    h1 em { font-style: normal; background: linear-gradient(90deg, #6d9bff, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lede { font-size: 19px; color: var(--muted); max-width: 720px; margin: 0 auto 34px; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    .term { max-width: 760px; margin: 48px auto 0; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px #0008; }
+    .term .bar { display: flex; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .term .bar i { width: 11px; height: 11px; border-radius: 50%; background: #ffffff22; }
+    .term pre { margin: 0; padding: 20px 22px; font-size: 14.5px; line-height: 1.8; overflow-x: auto; }
+    .c { color: #5c6577; } .p { color: var(--green); } .k { color: var(--cyan); } .s { color: var(--amber); }
+
+    section { padding: 72px 0; }
+    .eyebrow { font: 500 12.5px var(--mono); text-transform: uppercase; letter-spacing: 2px; color: var(--cyan); }
+    h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -1px; line-height: 1.15; margin: 10px 0 14px; }
+    .sub { color: var(--muted); max-width: 680px; margin: 0 0 36px; font-size: 17px; }
+    .arch { width: 100%; border-radius: 16px; border: 1px solid var(--line); display: block; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .card .tag { font: 500 12px var(--mono); color: var(--muted); display: block; margin-bottom: 12px; }
+    .card.b h3 { color: var(--cyan); } .card.g h3 { color: var(--green); } .card.a h3 { color: var(--amber); } .card.v h3 { color: var(--violet); }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+    @media (max-width: 860px) { .split { grid-template-columns: 1fr; } nav a.link { display: none; } }
+    .code { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; font-size: 14px; line-height: 1.75; overflow-x: auto; margin: 0; }
+    ul.checks { list-style: none; padding: 0; margin: 0; }
+    ul.checks li { padding: 12px 0 12px 32px; border-bottom: 1px solid var(--line); position: relative; color: var(--muted); }
+    ul.checks li b { color: var(--text); font-weight: 600; }
+    ul.checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--green); font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td:first-child { font-family: var(--mono); color: var(--cyan); white-space: nowrap; width: 1%; }
+    td:last-child { color: var(--muted); }
+
+    .docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .docs a.card { color: var(--text); display: block; transition: border-color .15s, transform .15s; }
+    .docs a.card:hover { text-decoration: none; border-color: #326ce588; transform: translateY(-2px); }
+
+    footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+    footer .grow { margin-right: auto; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="#"><span>☸</span> kubernetes-infra</a>
+      <a class="link" href="#architecture">Architecture</a>
+      <a class="link" href="#chart">App chart</a>
+      <a class="link" href="#quickstart">Quick start</a>
+      <a class="link" href="#docs">Docs</a>
+      <a class="btn" href="https://github.com/syed-usman/kubernetes-infra">
+        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap">
+      <span class="pill">kind · Gateway API · Prometheus · Grafana · Loki · Alloy · Helmfile</span>
+      <h1>A production-style Kubernetes platform, <em>on your laptop, in one command.</em></h1>
+      <p class="lede">Ingress through the Gateway API, metrics, logs, alerts and autoscaling, all wired together and pinned. Plus a reusable, unit-tested Helm chart that gives every new service the same production defaults.</p>
+      <div class="cta">
+        <a class="btn primary" href="#quickstart">Get started</a>
+        <a class="btn" href="https://github.com/syed-usman/kubernetes-infra">
+          <svg viewBox="0 0 16 16"><path d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"/></svg>
+          Star on GitHub
+        </a>
+      </div>
+
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="p">$</span> <span class="k">make up</span>      <span class="c"># kind cluster + gateway + metrics + logs + demo app</span>
+<span class="p">$</span> <span class="k">make smoke</span>   <span class="c"># end-to-end checks through the gateway</span>
+<span class="p">$</span> <span class="k">make load</span>    <span class="c"># k6 load test → watch the HPA scale out</span>
+
+<span class="c">  Grafana       </span><span class="s">http://grafana.localtest.me</span>
+<span class="c">  Prometheus    </span><span class="s">http://prometheus.localtest.me</span>
+<span class="c">  Alertmanager  </span><span class="s">http://alertmanager.localtest.me</span>
+<span class="c">  Demo app      </span><span class="s">http://podinfo.localtest.me</span></pre>
+      </div>
+    </div>
+  </header>
+
+  <section id="architecture">
+    <div class="wrap">
+      <span class="eyebrow">Architecture</span>
+      <h2>Everything a real platform has, scaled down</h2>
+      <p class="sub"><code>*.localtest.me</code> resolves to 127.0.0.1 through public DNS, so there's no <code>/etc/hosts</code> editing and no port-forwarding. Traffic enters through Traefik on the Gateway API and is routed to each UI and app.</p>
+      <img class="arch" src="images/architecture.png" alt="Architecture: browser to Traefik Gateway API, HTTPRoutes to Grafana, Prometheus, Alertmanager and podinfo; Prometheus scrapes podinfo, Alloy ships logs to Loki, metrics-server feeds the HPA">
+
+      <div class="grid" style="margin-top:28px">
+        <div class="card b"><span class="tag">ingress</span><h3>Traefik v3 + Gateway API</h3><p><code>Gateway</code> and <code>HTTPRoute</code> instead of the retired ingress-nginx.</p></div>
+        <div class="card a"><span class="tag">metrics</span><h3>kube-prometheus-stack</h3><p>Prometheus Operator, Alertmanager, Grafana, node-exporter, kube-state-metrics, with the control plane scraped too.</p></div>
+        <div class="card v"><span class="tag">logs</span><h3>Loki + Grafana Alloy</h3><p>Pod logs labelled by namespace, app, pod, container and level, and queryable next to the metrics.</p></div>
+        <div class="card g"><span class="tag">autoscaling</span><h3>metrics-server + HPA</h3><p><code>autoscaling/v2</code> HPAs on CPU and memory. Watch them react under a k6 load test.</p></div>
+        <div class="card b"><span class="tag">delivery</span><h3>Helmfile</h3><p>Pinned chart versions, dependency ordering and per-environment values for kind and the cloud.</p></div>
+        <div class="card g"><span class="tag">quality</span><h3>CI on every push</h3><p>yamllint, helm lint, helm-unittest, kubeconform with CRDs, and a full end-to-end run on kind.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="chart">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow">The reusable app chart</span>
+        <h2>A new service needs only its image</h2>
+        <p class="sub"><code>charts/app</code> packages what every stateless HTTP service needs, with production-leaning defaults and guard rails that are covered by unit tests.</p>
+        <ul class="checks">
+          <li><b>Secure by default:</b> non-root, read-only root filesystem, all capabilities dropped, RuntimeDefault seccomp, no service-account token</li>
+          <li><b>Available:</b> zero-downtime rolling updates, a PodDisruptionBudget and replicas spread across nodes</li>
+          <li><b>Observable:</b> a ServiceMonitor, PrometheusRule alerts and a generated Grafana dashboard per app</li>
+          <li><b>Guard rails:</b> refuses to render with no image, a route without hostnames, or alerts without metrics</li>
+        </ul>
+      </div>
+<pre class="code"><span class="c"># apps/my-service/values.yaml</span>
+<span class="k">image</span>:
+  <span class="k">repository</span>: <span class="s">ghcr.io/me/my-service</span>
+  <span class="k">tag</span>: <span class="s">"1.4.2"</span>
+<span class="k">containerPort</span>: <span class="s">8080</span>
+
+<span class="k">autoscaling</span>:   { enabled: true, maxReplicas: 6 }
+<span class="k">route</span>:         { enabled: true,
+                 hostnames: [my-service.localtest.me] }
+<span class="k">metrics</span>:       { enabled: true }  <span class="c"># ServiceMonitor</span>
+<span class="k">alerts</span>:        { enabled: true }  <span class="c"># errors, p95, down</span>
+<span class="k">dashboard</span>:     { enabled: true }  <span class="c"># RED + logs</span>
+<span class="k">networkPolicy</span>: { enabled: true }  <span class="c"># locked down</span></pre>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow">Quick start</span>
+        <h2>Up in about ten minutes</h2>
+        <p class="sub">You need Docker (about 6 GB of memory for it), kind, kubectl, Helm 4, Helmfile and jq. The first run pulls about 2 GB of images per node; <code>make up</code> is idempotent, so just run it again if a slow connection times out.</p>
+<pre class="code"><span class="c"># macOS</span>
+<span class="p">$</span> brew install kind kubectl helm helmfile jq
+
+<span class="p">$</span> git clone https://github.com/syed-usman/kubernetes-infra
+<span class="p">$</span> cd kubernetes-infra
+<span class="p">$</span> <span class="k">make up</span></pre>
+      </div>
+      <div>
+        <span class="eyebrow">Day 2</span>
+        <h2>&nbsp;</h2>
+        <table>
+          <tr><td>make status</td><td>Releases, routes, HPAs and pods</td></tr>
+          <tr><td>make diff</td><td>Preview changes (needs helm-diff)</td></tr>
+          <tr><td>make platform</td><td>Re-apply the platform after changing its values</td></tr>
+          <tr><td>make apps</td><td>Re-apply the apps</td></tr>
+          <tr><td>make lint</td><td>yamllint, helm lint and unit tests</td></tr>
+          <tr><td>make validate</td><td>Render everything and validate against Kubernetes and CRD schemas</td></tr>
+          <tr><td>make down</td><td>Delete the cluster</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="docs">
+    <div class="wrap">
+      <span class="eyebrow">Docs</span>
+      <h2>Go further</h2>
+      <p class="sub">The same Helmfile targets a managed cluster through the <code>cloud</code> environment: a LoadBalancer gateway, longer retention and a required Grafana password.</p>
+      <div class="docs">
+        <a class="card" href="https://github.com/syed-usman/kubernetes-infra/blob/main/docs/adding-an-app.md"><span class="tag">guide</span><h3>Adding an app</h3><p>Ship your own service onto the platform with the app chart.</p></a>
+        <a class="card" href="https://github.com/syed-usman/kubernetes-infra/blob/main/docs/production.md"><span class="tag">guide</span><h3>Going to production</h3><p>TLS, object storage for Loki, secrets, GitOps and high availability.</p></a>
+        <a class="card" href="https://github.com/syed-usman/kubernetes-infra#readme"><span class="tag">reference</span><h3>README</h3><p>Components, layout, requirements and every make target.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span class="grow">MIT licensed · made by <a href="https://syed-usman.github.io/">Syed Usman</a></span>
+      <a href="https://github.com/syed-usman/kubernetes-infra">GitHub</a>
+      <a href="https://github.com/syed-usman/kubernetes-infra/issues">Issues</a>
+      <a href="https://buymeacoffee.com/syedusman">Buy me a coffee</a>
+    </div>
+  </footer>
+</body>
+</html>

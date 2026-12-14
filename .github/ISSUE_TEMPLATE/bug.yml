@@ -1,0 +1,23 @@
+name: Bug report
+description: Something fails to deploy or doesn't behave as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Docker memory limit, and the versions of kind, Helm and Helmfile.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `make status`
+      render: text

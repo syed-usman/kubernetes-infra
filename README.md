@@ -1,9 +1,27 @@
-# kubernetes-infra
+<div align="center">
 
-[![ci](https://github.com/syed-usman/kubernetes-infra/actions/workflows/ci.yaml/badge.svg)](https://github.com/syed-usman/kubernetes-infra/actions/workflows/ci.yaml)
+# ☸️ kubernetes-infra
 
-A production-style Kubernetes platform you can run on a laptop with one command,
-and a reusable Helm chart for shipping services onto it.
+**A production-style Kubernetes platform you can run on a laptop with one command,
+and a reusable Helm chart for shipping services onto it.**
+
+[![ci](https://img.shields.io/github/actions/workflow/status/syed-usman/kubernetes-infra/ci.yaml?branch=main&style=flat-square&label=ci)](https://github.com/syed-usman/kubernetes-infra/actions/workflows/ci.yaml)
+[![Website](https://img.shields.io/badge/website-live-326ce5?style=flat-square)](https://syed-usman.github.io/kubernetes-infra/)
+[![Kubernetes](https://img.shields.io/badge/kind-Kubernetes-326ce5?style=flat-square&logo=kubernetes&logoColor=white)](https://kind.sigs.k8s.io)
+[![Helm 4](https://img.shields.io/badge/Helm-4-0F1689?style=flat-square&logo=helm&logoColor=white)](https://helm.sh)
+[![Gateway API](https://img.shields.io/badge/Gateway%20API-Traefik%20v3-24a1c1?style=flat-square&logo=traefikproxy&logoColor=white)](https://gateway-api.sigs.k8s.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/syedusman)
+
+[**Website**](https://syed-usman.github.io/kubernetes-infra/) · [**Quick start**](#requirements) · [**App chart**](#the-reusable-app-chart) · [**Adding an app**](docs/adding-an-app.md) · [**Production**](docs/production.md)
+
+<br/>
+
+<img src="docs/images/architecture.png" alt="Architecture: browser to Traefik on the Gateway API, HTTPRoutes to Grafana, Prometheus, Alertmanager and podinfo; Prometheus scrapes podinfo, Alloy ships pod logs to Loki, metrics-server feeds the HPA" width="900" />
+
+</div>
+
+---
 
 ```bash
 make up      # kind cluster + gateway + metrics + logs + demo app, ~10 min on first run
@@ -131,6 +149,16 @@ GRAFANA_ADMIN_PASSWORD=... helmfile -e cloud apply
 
 [docs/production.md](docs/production.md) lists what to change before relying on it: TLS, object storage for Loki, secrets, GitOps, HA.
 
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md): in short, run `make lint` and `make validate` before you push, and keep each change to one thing.
+
+## Support
+
+If this saved you a weekend of wiring Prometheus, Loki and a gateway together, a coffee keeps it going:
+
+<a href="https://buymeacoffee.com/syedusman"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="44" alt="Buy me a coffee" /></a>
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Syed Usman Kaleem
