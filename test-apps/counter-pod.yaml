@@ -7,3 +7,10 @@ spec:
   - name: count
     image: busybox
     args: [/bin/sh, -c,'i=0; while true; do echo "This is an example log entry! $i"; i=$((i+1)); sleep 1; done']
+    resources:
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+      requests:
+        cpu: 100m
+        memory: 512Mi

@@ -1,10 +1,3 @@
-echo '---------------------------'
-echo 'Starting the demo app'
-echo '---------------------------'
-# Run the demo app Kuard
-kubectl run --restart=Never --image=gcr.io/kuar-demo/kuard-amd64:blue kuard
-
-
 # Install Prometheus Grafana
 echo '---------------------------'
 echo 'Installing Prometheus + Grafana'
@@ -43,8 +36,11 @@ kubectl apply -f logging/kibana-service.yaml
 kubectl create namespace test-apps
 kubens test-apps
 
+# Run the demo app Kuard
+kubectl apply -f test-apps/kuard-pod.yaml
+
 # pod that generates bogus logs
-kubectl create -f test-apps/log-writer-pod.yaml
+kubectl create -f test-apps/counter-pod.yaml
 
 # web server setup
 kubectl apply -f test-apps/web-server-deployment.yaml

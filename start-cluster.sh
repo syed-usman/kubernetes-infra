@@ -12,5 +12,5 @@ minikube start \
   --extra-config=kubelet.authorization-mode=Webhook \
   --extra-config=scheduler.bind-address=0.0.0.0 \
   --extra-config=controller-manager.bind-address=0.0.0.0 \
-  --addons=metrics-server
+  --addons=metrics-server \
   --addons=dashboard
